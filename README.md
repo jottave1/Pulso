@@ -21,7 +21,13 @@ Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão d
 
 ## Busca
 
-Para pesquisar por título ou artista no Pulso, ative a **YouTube Data API v3** no [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e crie uma chave restrita a essa API. No PowerShell, defina a variável antes de iniciar o servidor na mesma janela:
+Digite o nome da faixa e pressione **Enter**. Escolha **Tocar agora** na capa ou use **+** para guardar na fila. A busca funciona sem chave e combina a biblioteca local com os registros do [Wikidata](https://www.wikidata.org/wiki/Property:P1651) que possuem um identificador de vídeo do YouTube.
+
+O catálogo colaborativo tem cobertura parcial. Se faltar um resultado, inclua o artista, experimente o nome original ou cole o link direto. Nessa modalidade, o nome exibido vem do cadastro da obra e a duração aparece ao carregar o player.
+
+### Busca ampliada opcional
+
+Para usar o catálogo oficial do YouTube, ative a **YouTube Data API v3** no [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e crie uma chave restrita a essa API. No PowerShell, defina a variÃ¡vel antes de iniciar o servidor na mesma janela:
 
 ```powershell
 $env:YOUTUBE_API_KEY = Read-Host "Chave do YouTube" -MaskInput
@@ -30,7 +36,6 @@ python app.py
 
 Use PowerShell 7 para o comando acima. A chave fica no servidor. Cada pesquisa consome cota da [API de busca](https://developers.google.com/youtube/v3/docs/search/list).
 
-Sem a chave, digite o nome, abra **Pesquisar no YouTube** e cole o link do vídeo escolhido na barra do Pulso.
 
 ## Executar localmente
 

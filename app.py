@@ -3,7 +3,9 @@ import re
 from html import unescape
 import json
 from urllib.parse import urlencode
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from time import monotonic
+from threading import Lock
 from urllib.error import HTTPError, URLError
 from flask import Flask, request, jsonify
 
@@ -52,6 +54,89 @@ def durations(items, key):
     return times
 
 
+_cache = {}
+_cache_lock = Lock()
+
+
+def wikidata(**args):
+    url = 'https://www.wikidata.org/w/api.php?' + urlencode(dict(format='json', **args))
+    req = Request(url, headers={'User-Agent': 'Pulso/2.0 (https://github.com/jottave1/Pulso)'})
+    with urlopen(req, timeout=7) as response:
+        data = json.load(response)
+    if 'error' in data:
+        raise ValueError('Wikidata')
+    return data
+
+
+def field(entity, key):
+    values = entity.get(key, {})
+    return (values.get('pt') or values.get('en') or {}).get('value', '')
+
+
+def claims(entity, prop):
+    for claim in entity.get('claims', {}).get(prop, []):
+        if claim.get('rank') != 'deprecated':
+            yield claim['mainsnak'].get('datavalue', {}).get('value')
+
+
+def catalog_search(query):
+    # P1651 identifica o vídeo e P175, o intérprete da obra.
+    words = ' '.join(re.findall(r'[^\W_]+', query, re.UNICODE))
+    if not words:
+        return []
+    with _cache_lock:
+        entry = _cache.get(words.casefold())
+        if entry and monotonic() - entry[0] < 900:
+            return entry[1]
+    response = wikidata(action='query', list='search', srsearch=words + ' haswbstatement:P1651',
+                        srlimit=10, srprop='', uselang='pt')
+    ids = [r['title'] for r in response['query']['search'] if re.fullmatch(r'Q[0-9]+', r['title'])]
+    if not ids:
+        return []
+    entities = wikidata(action='wbgetentities', ids='|'.join(ids), languages='pt|en',
+                        props='labels|descriptions|claims')['entities']
+    rows = []
+    seen = set()
+    for qid in ids:
+        item = entities.get(qid, {})
+        title = field(item, 'labels')
+        if not title:
+            continue
+        artists = [a['id'] for a in claims(item, 'P175') if isinstance(a, dict) and 'id' in a][:3]
+        for video in claims(item, 'P1651'):
+            if not isinstance(video, str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video) or video in seen:
+                continue
+            rows.append((dict(id=video, title=title, channel=field(item, 'descriptions') or 'YouTube'), artists))
+            seen.add(video)
+            if len(rows) == 10:
+                break
+        if len(rows) == 10:
+            break
+    artist_ids = sorted({artist for _, group in rows for artist in group})
+    if artist_ids:
+        try:
+            names = wikidata(action='wbgetentities', ids='|'.join(artist_ids),
+                             languages='pt|en', props='labels')['entities']
+            for track, group in rows:
+                labels = [field(names.get(i, {}), 'labels') for i in group]
+                track['channel'] = ', '.join(filter(None, labels)) or track['channel']
+        except (OSError, ValueError, KeyError):
+            pass
+    results = [track for track, _ in rows]
+    with _cache_lock:
+        if len(_cache) >= 80:
+            _cache.pop(next(iter(_cache)))
+        _cache[words.casefold()] = (monotonic(), results)
+    return results
+
+
+def public_search(query):
+    try:
+        return jsonify(catalog_search(query))
+    except (OSError, ValueError, KeyError, TypeError):
+        return jsonify(error='Catálogo indisponível. Tente novamente ou cole o link de um vídeo.'), 502
+
+
 @app.get('/api/search')
 def search():
     query = request.args.get('q', '').strip()
@@ -59,7 +144,7 @@ def search():
         return jsonify(error='Digite uma busca de até 150 caracteres.'), 400
     key = os.getenv('YOUTUBE_API_KEY')
     if not key:
-        return jsonify(error='Busca interna sem chave configurada. Pesquise no YouTube e cole o link aqui.'), 503
+        return public_search(query)
     params = urlencode(dict(part='snippet', q=query, type='video', maxResults=10,
                             videoEmbeddable='true', videoSyndicated='true', key=key))
     try:
@@ -70,7 +155,7 @@ def search():
                              channel=item['snippet']['channelTitle']) for item in items])
     except HTTPError as error:
         if error.code in (400, 403):
-            return jsonify(error='Confira a chave e a cota da YouTube Data API.'), 502
+            return public_search(query)
     except (URLError, TimeoutError, ValueError, KeyError):
         pass
     return jsonify(error='YouTube indisponível. Tente novamente ou cole um link.'), 502

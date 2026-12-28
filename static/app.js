@@ -170,7 +170,7 @@ function addTrack(track,img){
 function covers(){
  const box=$('covers')
  box.replaceChildren()
- $('heading').textContent=tab==='results'?'Resultados do YouTube':'Minha biblioteca'
+ $('heading').textContent=tab==='results'?'Resultados da busca':'Minha biblioteca'
  const items=tab==='results'?results:state.library
  if(!items.length){
   const empty=document.createElement('div')
@@ -192,6 +192,7 @@ function covers(){
   cover.append(img,title,meta)
   const now=button('Tocar agora','',()=>select(track))
   now.innerHTML=icon('play')
+  now.title='Tocar agora'
   const plus=button('Adicionar ao fim da fila','+',()=>{
    fly(img,$('queue'))
    remember(track)
@@ -200,6 +201,7 @@ function covers(){
   })
   plus.className='plus'
   el.append(cover,now,plus)
+  if(tab==='results')now.append('Tocar agora')
   const index=state.queue.findIndex(x=>x.id===track.id)
   if(index>=0){
    const badge=document.createElement('b')
@@ -248,6 +250,7 @@ function issue(code){
  if(state.queue.length)$('notice').append(button('Próxima','Próxima',nextTrack))
 }
 function select(track){
+ if(tab==='results')$('stage').scrollIntoView({block:'center',behavior:'smooth'})
  revision++
  current=track
  failed=false
@@ -462,8 +465,14 @@ form.onsubmit=async event=>{
   if(serial!==revision)return
   if(!res.ok)throw Error(data.error)
   notice('')
-  results=data.map(normalize)
+  const clean=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+  const words=clean(query).split(/\s+/)
+  const local=state.library.filter(t=>words.every(w=>clean(t.title+' '+t.channel).includes(w)))
+  const unique=new Map()
+  for(const track of [...local,...data.map(normalize)])if(!unique.has(track.id))unique.set(track.id,track)
+  results=[...unique.values()]
   show('results')
+  if(!results.length)notice('Tente buscar pelo título original ou inclua o nome do artista.')
   $('heading').scrollIntoView({block:'start',behavior:'smooth'})
  }catch(err){
   if(serial!==revision)return
