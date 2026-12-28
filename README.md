@@ -23,6 +23,8 @@ Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão d
 
 Digite o nome da faixa e pressione **Enter**. Escolha **Tocar agora** na capa ou use **+** para guardar na fila. A busca funciona sem chave e combina a biblioteca local com os registros do [Wikidata](https://www.wikidata.org/wiki/Property:P1651) que possuem um identificador de vídeo do YouTube.
 
+Se a primeira busca só encontrar vídeos bloqueados, o Pulso confere outras versões já encontradas e, se necessário, faz uma consulta extra por vídeos com letra, ao vivo ou acústicos. O app ignora IDs repetidos. Se nenhuma opção passar, aparecem atalhos para pesquisar no YouTube. Com a API oficial configurada, a consulta extra também usa a cota do projeto.
+
 Antes de exibir uma capa, o Pulso pede ao [player oficial](https://developers.google.com/youtube/iframe_api_reference#cueVideoById) que prepare o vídeo sem tocar. Só entram na busca os itens que chegam ao estado **5 (preparado)**. A liberação vale por cinco minutos no app. Vídeos com erro 100, 101 ou 150 ficam fora das buscas por 15 minutos na aba. Se a consulta falhar, o app avisa.
 
 A preparação não garante que o YouTube autorize o início da reprodução. Se nenhuma versão passar, tente a combinação de título e artista ou cole um link direto.

@@ -79,17 +79,22 @@ def claims(entity, prop):
             yield claim['mainsnak'].get('datavalue', {}).get('value')
 
 
-def catalog_search(query):
+def catalog_search(query, alternate=False):
     # P1651 identifica o vídeo e P175, o intérprete da obra.
     words = ' '.join(re.findall(r'[^\W_]+', query, re.UNICODE))
     if not words:
         return []
+    cache_key = (words.casefold(), alternate)
     with _cache_lock:
-        entry = _cache.get(words.casefold())
+        entry = _cache.get(cache_key)
         if entry and monotonic() - entry[0] < 900:
             return entry[1]
-    response = wikidata(action='query', list='search', srsearch=words + ' haswbstatement:P1651',
-                        srlimit=10, srprop='', uselang='pt')
+    # A consulta alternativa também procura descrições e títulos de versões em inglês.
+    expression = words + ' haswbstatement:P1651'
+    if alternate:
+        expression += ' (live OR lyrics OR acoustic OR "ao vivo" OR "com letra" OR "acustico" OR unplugged)'
+    response = wikidata(action='query', list='search', srsearch=expression,
+                        srlimit=15 if alternate else 10, srprop='', uselang='pt')
     ids = [r['title'] for r in response['query']['search'] if re.fullmatch(r'Q[0-9]+', r['title'])]
     if not ids:
         return []
@@ -126,13 +131,13 @@ def catalog_search(query):
     with _cache_lock:
         if len(_cache) >= 80:
             _cache.pop(next(iter(_cache)))
-        _cache[words.casefold()] = (monotonic(), results)
+        _cache[cache_key] = (monotonic(), results)
     return results
 
 
-def public_search(query):
+def public_search(query, alternate=False):
     try:
-        return jsonify(catalog_search(query))
+        return jsonify(catalog_search(query, alternate))
     except (OSError, ValueError, KeyError, TypeError):
         return jsonify(error='Catálogo indisponível. Tente novamente ou cole o link de um vídeo.'), 502
 
@@ -142,10 +147,14 @@ def search():
     query = request.args.get('q', '').strip()
     if not 1 <= len(query) <= 150:
         return jsonify(error='Digite uma busca de até 150 caracteres.'), 400
+    alternate = request.args.get('versions') == '1'
+    title = request.args.get('title', '').strip()
+    public_query = title if alternate and 0 < len(title) <= 150 else query
     key = os.getenv('YOUTUBE_API_KEY')
     if not key:
-        return public_search(query)
-    params = urlencode(dict(part='snippet', q=query, type='video', maxResults=10,
+        return public_search(public_query, alternate)
+    terms = query + ' lyrics|live|acoustic' if alternate else query
+    params = urlencode(dict(part='snippet', q=terms, type='video', maxResults=10,
                             videoEmbeddable='true', videoSyndicated='true', key=key))
     try:
         with urlopen('https://www.googleapis.com/youtube/v3/search?' + params, timeout=10) as response:
@@ -155,7 +164,7 @@ def search():
                              channel=item['snippet']['channelTitle']) for item in items])
     except HTTPError as error:
         if error.code in (400, 403):
-            return public_search(query)
+            return public_search(public_query, alternate)
     except (URLError, TimeoutError, ValueError, KeyError):
         pass
     return jsonify(error='YouTube indisponível. Tente novamente ou cole um link.'), 502

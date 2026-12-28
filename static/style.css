@@ -116,3 +116,5 @@ dialog::backdrop{background:#060410b0}
 #preview{width:min(100%,360px);height:204px;position:relative;margin:12px 0}
 #check[hidden]{display:none}
 #progressText{color:var(--accent);padding-top:10px}
+.moreVersions{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.moreVersions a{white-space:nowrap;background:#b699ff15;border-radius:30px;padding:10px 16px;font-size:14px;text-decoration:none}

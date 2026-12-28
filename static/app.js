@@ -176,7 +176,22 @@ function covers(){
  if(!items.length && !(tab==='results'&&!$('check').hidden)){
   const empty=document.createElement('div')
   empty.className='placeholder'
+  if(tab==='results'&&emptyQuery){
+   empty.className='moreVersions'
+   const caption=document.createElement('p')
+   caption.textContent='Nenhuma vers\u00e3o liberada no Pulso. Buscar no YouTube:'
+   empty.append(caption)
+   for(const label of ['Com letra','Ao vivo','Ac\u00fastica']){
+    const link=document.createElement('a')
+    link.href='https://www.youtube.com/results?search_query='+encodeURIComponent(emptyQuery+' '+label)
+    link.target='_blank'
+    link.rel='noopener'
+    link.textContent=label+' \u2197'
+    empty.append(link)
+   }
+  }else{
   empty.append(button('Adicionar música','+',()=>input.focus()),tab==='results'?'Nenhum resultado. Tente outra busca.':'As músicas que você adicionar aparecem aqui.')
+  }
   box.append(empty)
  }
  for(const track of items){
@@ -463,6 +478,11 @@ form.onsubmit=async event=>{
   return
  }
  if(/^https?:/i.test(query))return notice('Cole o link de um vídeo individual do YouTube.')
+ emptyQuery=''
+ if(tab==='results'){
+  results=[]
+  show('queue')
+ }
  notice('Buscando…')
  try{
   const res=await fetch('/api/search?q='+encodeURIComponent(query))
@@ -479,10 +499,11 @@ form.onsubmit=async event=>{
   $('check').hidden=false
   show('results')
   $('heading').scrollIntoView({block:'start',behavior:'smooth'})
-  await screenTracks([...unique.values()].slice(0,12),serial)
+  await searchVersions(query,[...unique.values()],serial)
   if(serial===revision&&tab==='results')covers()
  }catch(err){
   if(serial!==revision)return
+  $('check').hidden=true
   if(tab==='results')covers()
   notice(err.message+' ')
   const link=document.createElement('a')
