@@ -20,7 +20,7 @@ const form=$('search'), input=form.querySelector('input'), list=$('list')
 
 const valid=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(id)
 function normalize(raw){
- if(!valid(raw?.id)||typeof raw.title!=='string'||typeof raw.channel!=='string')throw Error('Faixa inválida.')
+ if(!(valid(raw?.id)||typeof raw?.id==='string'&&/^local:[0-9]+:[0-9]+:.{1,320}$/.test(raw.id))||typeof raw.title!=='string'||typeof raw.channel!=='string')throw Error('Faixa inválida.')
  return {id:raw.id,title:raw.title.slice(0,250),channel:raw.channel.slice(0,150),duration:typeof raw.duration==='number'?raw.duration:0}
 }
 function read(data){
@@ -96,14 +96,14 @@ function show(key){
   const row=document.createElement('div')
   row.className='row'
   const trackBtn=button('Reproduzir '+track.title,'',()=>{
-   if(!navigator.onLine)return issue('offline')
+   if(!navigator.onLine&&!isDevice(track))return issue('offline')
    if(key==='queue')state.queue.splice(i,1)
    select(track)
   })
   trackBtn.className='track'
   const image=new Image()
   image.alt=''
-  image.src='https://i.ytimg.com/vi/'+track.id+'/mqdefault.jpg'
+  image.src=thumb(track.id)
   const label=document.createElement('span')
   label.textContent=track.title
   trackBtn.append(image,label)
@@ -127,11 +127,12 @@ function show(key){
 
 let repeatMode=0,failed=false,playing=false,dragging=false,loading=false
 const clock=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
-const thumb=id=>'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
+const thumb=id=>isDevice({id})?localArtwork:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
 function remember(track){
  state.library=[track,...state.library.filter(t=>t.id!==track.id)].slice(0,500)
 }
 function tint(track){
+ if(isDevice(track))return document.documentElement.style.removeProperty('--tone')
  const img=new Image()
  img.crossOrigin='anonymous'
  img.onload=()=>{
@@ -159,7 +160,7 @@ function fly(img,target){
  clone.animate([{transform:'scale(1)'},{transform:`translate(${dx}px,${dy}px) scale(.16)`,opacity:0}],{duration:520,easing:'ease-in-out'}).onfinish=()=>clone.remove()
 }
 function addTrack(track,img){
- const enqueue=!navigator.onLine||current&&!failed&&(playing||loading||state.queue.length)
+ const enqueue=(!navigator.onLine&&!isDevice(track))||current&&!failed&&(playing||loading||state.queue.length)
  if(img)fly(img,enqueue?$('queue'):$('stage'))
  remember(track)
  if(enqueue){
@@ -247,7 +248,7 @@ function issue(code){
   network:'Falha ao carregar o player. Confira a conexão e as permissões do navegador.'
  }
  notice((reasons[code]||'O YouTube não conseguiu reproduzir este vídeo.')+' ')
- if(!current)return
+ if(!current||isDevice(current))return
  const link=youtubeLink(current.id,'Abrir no YouTube')
  const retry=button('Tentar novamente','Tentar novamente',()=>{
   if(player?.destroy)player.destroy()
@@ -261,7 +262,7 @@ function issue(code){
   select(current)
   if(!window.YT?.Player)loadScript()
  })
- $('notice').append(link,retry)
+ $('notice').append(link,retry,button('Escolher áudio local','Escolher áudio local',()=>chooseFiles(true)))
  if([101,150].includes(code)){
   const alternative=results.find(t=>t.id!==current.id&&approved.get(t.id)>Date.now())
   if(alternative&&searchTerm&&[...externalTracks.values()].some(t=>t.id===current.id)){
@@ -271,6 +272,10 @@ function issue(code){
  if(state.queue.length)$('notice').append(button('Próxima','Próxima',nextTrack))
 }
 function select(track){
+ if(!isDevice(track)){
+  releaseDevice()
+  $('stage').classList.remove('device')
+ }
  if(tab==='results')$('stage').scrollIntoView({block:'center',behavior:'smooth'})
  revision++
  current=track
@@ -283,6 +288,7 @@ function select(track){
  $('artist').textContent=track.channel
  notice('')
  show(tab==='results'?'queue':tab)
+ if(isDevice(track))return playDevice(track)
  if(!navigator.onLine)return issue('offline')
  if(player){
   if(ready)player.loadVideoById(track.id)
@@ -303,16 +309,26 @@ function select(track){
  $('player').replaceWith(frame)
  player=new YT.Player('player',{events:{
   onReady:e=>{
+   if(player!==e.target)return
    ready=true
    e.target.setVolume(Number($('volume').value))
    if(current.id!==track.id)e.target.loadVideoById(current.id)
   },
   onError:e=>{
+   if(player!==e.target||isDevice(current))return
+   if([100,101,150].includes(e.data)){
+    const match=sameRecording(current)
+    if(match){
+     blockVideo(current.id,null,e.data)
+     return select(match)
+    }
+   }
    if([2,100,101,150].includes(e.data))blockVideo(current.id,[101,150].includes(e.data)?current:null,e.data)
    issue(e.data)
   },
-  onAutoplayBlocked:()=>{loading=false;notice('Toque em reproduzir no player do YouTube.')},
+  onAutoplayBlocked:e=>{if(e.target!==player)return;loading=false;notice('Toque em reproduzir no player do YouTube.')},
   onStateChange:e=>{
+   if(player!==e.target)return
    playing=e.data===1
    $('play').innerHTML=icon(playing?'pause':'play')
    if(e.data===2)$('status').textContent='EM PAUSA'
@@ -332,7 +348,7 @@ function select(track){
     show(tab)
    }
    if(e.data===0){
-    if(!navigator.onLine)return issue('offline')
+    if(!navigator.onLine&&!isDevice(state.queue[0]))return issue('offline')
     if(repeatMode===2){player.seekTo(0,true);player.playVideo();return}
     if(repeatMode===1)state.queue.push(current)
     if(state.queue.length)nextTrack()
@@ -345,19 +361,19 @@ window.onYouTubeIframeAPIReady=()=>{if(current&&!player&&navigator.onLine)select
 function loadScript(){
  const script=document.createElement('script')
  script.src='https://www.youtube.com/iframe_api'
- script.onerror=()=>issue('network')
+ script.onerror=()=>{if(current&&!isDevice(current))issue('network')}
  document.head.append(script)
 }
 if(navigator.onLine)loadScript()
 else issue('offline')
-window.onoffline=()=>issue('offline')
+window.onoffline=()=>{if(!isDevice(current))issue('offline')}
 window.ononline=()=>{
  if(!window.YT?.Player)loadScript()
  notice('Conexão restabelecida. Toque em reproduzir.')
 }
 
 function nextTrack(){
- if(!navigator.onLine)return issue('offline')
+ if(!navigator.onLine&&!isDevice(state.queue[0]))return issue('offline')
  if(!state.queue.length)return notice('Adicione uma música à fila.')
  select(state.queue.shift())
 }
@@ -370,6 +386,7 @@ $('prev').onclick=()=>{
 }
 $('play').onclick=()=>{
  if(!current)return state.queue.length?nextTrack():input.focus()
+ if(failed&&isDevice(current))return chooseFiles(true)
  if(failed)return $('notice').querySelector('button')?.click()
  if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo()
 }
@@ -488,6 +505,15 @@ form.onsubmit=async event=>{
  if(tab==='results'){
   show('queue')
  }
+ const files=deviceMatches(query)
+ if(files.length){
+  results=files
+  $('check').hidden=true
+  show('results')
+  notice('Resultados deste dispositivo.')
+  $('heading').scrollIntoView({block:'start',behavior:'smooth'})
+  return
+ }
  notice('Buscando…')
  try{
   const res=await fetch('/api/search?q='+encodeURIComponent(query))
@@ -496,7 +522,7 @@ form.onsubmit=async event=>{
   notice('')
   const clean=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const words=clean(query).split(/\s+/)
-  const local=state.library.filter(t=>words.every(w=>clean(t.title+' '+t.channel).includes(w)))
+  const local=state.library.filter(t=>!isDevice(t)&&words.every(w=>clean(t.title+' '+t.channel).includes(w)))
   if(!res.ok&&!local.length)throw Error(data.error)
   const unique=new Map()
   for(const track of [...local,...(res.ok?data.map(normalize):[])])if(!unique.has(track.id))unique.set(track.id,track)

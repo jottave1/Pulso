@@ -6,13 +6,20 @@
 <title>Pulso • Player de música</title>
 <link rel="stylesheet" href="/static/style.css">
 <header><a class="brand" href="/"><i></i>Pulso</a>
-<form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar ou colar link do YouTube" maxlength="300" required><button>Buscar</button></form>
+<form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar por nome ou colar link" maxlength="300" required><button>Buscar</button></form>
 <button id="help" title="Como usar" aria-label="Como usar">?</button></header>
+<div class="deviceBar">
+<button id="deviceBtn">+ Adicionar áudios</button>
+<button id="folderBtn">Escolher pasta</button>
+<span id="deviceInfo">Arquivos locais ficam só nesta aba.</span>
+<input id="audioFiles" type="file" multiple accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" hidden>
+<input id="folderFiles" type="file" multiple webkitdirectory hidden>
+</div>
 <main><section>
 <div id="stage">
 <div id="art">
 <div class="record"><div class="label"><i></i></div></div>
-<div class="intro"><small>✦ &nbsp; PULSO SESSIONS</small><h1>Sinta o<br>seu ritmo.</h1>
+<div class="intro"><small>✦ &nbsp; PULSO SESSIONS</small><strong id="deviceTitle"></strong><span id="deviceArtist"></span><h1>Sinta o<br>seu ritmo.</h1>
 <button class="accent" id="begin"><span data-icon="search"></span>Buscar música</button></div></div>
 <div id="player"></div>
 </div>
@@ -38,8 +45,9 @@
 <div id="check" hidden><p id="progressText" role="status"></p><div id="preview"></div></div>
 <div id="covers"></div></section>
 <dialog><button id="close" aria-label="Fechar">×</button><h2>Como usar o Pulso</h2>
+<p>Em <b>Adicionar áudios</b> ou <b>Escolher pasta</b>, escolha seus arquivos. Use o formato Artista - Título.mp3 para combinar com o vídeo. Ao recarregar, selecione os arquivos novamente.</p>
 <p>Cole um link do YouTube e pressione Enter. Com uma faixa tocando, o próximo link entra na fila. Clique numa capa para adicionar ou use o botão de reprodução para tocar agora.</p>
 <p>Digite o nome da música e toque em <b>Tocar agora</b>. A busca usa o Wikidata e sua biblioteca. Se faltar uma versão, tente outro título ou cole o link do YouTube.</p>
 <p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p></dialog>
-<script src="/static/check.js"></script><script src="/static/app.js"></script></html>
+<script src="/static/check.js"></script><script src="/static/device.js"></script><script src="/static/app.js"></script></html>
 

@@ -31,6 +31,7 @@ function outsideResults(box){
  const description=document.createElement('p')
  description.textContent='O player incorporado recusou estas versões. Os links abrem o vídeo original em outra aba.'
  group.append(title,description)
+ group.append(button('Tocar arquivo do dispositivo','Tocar arquivo do dispositivo',()=>chooseFiles(true)))
  for(const track of externalTracks.values()){
   const link=youtubeLink(track.id,'Assistir no YouTube')
   const name=document.createElement('strong')

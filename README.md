@@ -4,6 +4,14 @@ Monte sua fila de músicas com vídeos do YouTube. Busque pelo nome ou cole um l
 
 ![Pulso com o player e a fila lado a lado](docs/player.png)
 
+## Ouvir arquivos do dispositivo
+
+Clique em **Adicionar áudios** para escolher arquivos individuais ou em **Escolher pasta** para abrir uma coleção. Busque pelo nome e clique em **Tocar agora**. Os arquivos selecionados têm prioridade na busca. O navegador reproduz o áudio diretamente, inclusive sem conexão.
+
+Para a troca automática, use nomes como `Artista - Título.mp3`. Se o YouTube devolver erro 100, 101 ou 150 ao carregar um vídeo e houver uma única correspondência de título e artista, o Pulso tenta tocar o arquivo local. O navegador pode exigir um clique para começar. Quando a busca já recusou o vídeo antes do clique, use **Tocar arquivo do dispositivo** para escolher o áudio.
+
+MP3, WAV, M4A, FLAC, AAC, OGG, Opus e WebM dependem dos codecs do navegador. O áudio permanece no dispositivo e deve ser selecionado novamente depois de recarregar a página. A biblioteca e os arquivos JSON guardam nomes e identificadores locais, sem copiar o conteúdo do áudio.
+
 ## Usar
 
 - Cole o link de um vídeo do YouTube na busca e pressione **Enter**. Se o navegador bloquear o início automático, toque no player.

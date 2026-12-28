@@ -126,3 +126,11 @@ dialog::backdrop{background:#060410b0}
 .outside span{display:block;color:var(--muted);margin-top:4px}
 .outside a:hover strong{color:var(--accent)}
 @media(max-width:600px){.outside a{flex-wrap:wrap}.outside img{width:76px}.outside div{flex-basis:55%}}
+.deviceBar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
+.deviceBar button,#notice button{color:var(--accent);border:1px solid var(--line);padding:9px 15px}
+.deviceBar span{font-size:13px;color:var(--muted)}
+#stage.device h1,#stage.device #begin,#stage:not(.device) #deviceTitle,#stage:not(.device) #deviceArtist{display:none}
+#stage.device .intro{max-width:56%}
+#deviceTitle{font-size:clamp(20px,3vw,43px);line-height:1.1;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:12px}
+#deviceArtist{color:white;font-size:14px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:630px){.deviceBar button{font-size:13px}.deviceBar{gap:6px}}
