@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const paths={
+ left:'M15 6l-6 6 6 6',plus:'M5 12h14M12 5v14',close:'M6 6l12 12M6 18 18 6',arrow:'M4 12h16m-6-6 6 6-6 6',
  restart:'M3 4v6h6M3 10a9 9 0 1 1 1 7',
  import:'M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5',
  export:'M12 15V3m-5 5 5-5 5 5M3 16v5h18v-5',
@@ -65,6 +66,7 @@ function saveLike(){
  $('like').querySelector('svg').style.fill=liked?'currentColor':'none'
 }
 function show(key){
+ if(key==='results'&&drawer.hidden)toggleDrawer(true)
  if(key!=='results')cancelProbe()
  tab=key
  list.replaceChildren()
@@ -72,6 +74,7 @@ function show(key){
  $('queue').querySelector('b').textContent=state.queue.length
  saveLike()
  save()
+ paintRail()
  covers()
  const tracks=key==='results'?results:state[key]
  if(key==='results'){
@@ -88,7 +91,7 @@ function show(key){
    results:['Nenhum resultado','Experimente outro nome ou cole o link de um vídeo.']
   }[key]
   empty.innerHTML='<div>'+icon('music')+'</div><h3>'+title+'</h3><p>'+body+'</p>'
-  empty.append(button('Buscar música','Buscar música →',()=>input.focus()))
+  empty.append(button('Buscar música','Buscar música →',()=>focusSearch()))
   list.append(empty)
   return
  }
@@ -103,6 +106,7 @@ function show(key){
   trackBtn.className='track'
   const image=new Image()
   image.alt=''
+  image.onerror=()=>{image.onerror=null;image.src=defaultCover}
   image.src=thumb(track.id)
   const label=document.createElement('span')
   label.textContent=track.title
@@ -131,25 +135,6 @@ const thumb=id=>isDevice({id})||isDeezer({id})?localArtwork:'https://i.ytimg.com
 function remember(track){
  state.library=[track,...state.library.filter(t=>t.id!==track.id)].slice(0,500)
 }
-function tint(track){
- if(isDevice(track)||isDeezer(track))return document.documentElement.style.removeProperty('--tone')
- const img=new Image()
- img.crossOrigin='anonymous'
- img.onload=()=>{
-  if(current?.id!==track.id)return
-  const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=12
-  const ctx=canvas.getContext('2d')
-  ctx.drawImage(img,0,0,12,12)
-  const pixels=ctx.getImageData(0,0,12,12).data
-  let r=0,g=0,b=0
-  for(let i=0;i<pixels.length;i+=4){
-   r+=pixels[i];g+=pixels[i+1];b+=pixels[i+2]
-  }
-  document.documentElement.style.setProperty('--tone',`rgb(${r/144},${g/144},${b/144})`)
- }
- img.src=thumb(track.id)
-}
 function fly(img,target){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const from=img.getBoundingClientRect(),to=target.getBoundingClientRect()
@@ -161,11 +146,12 @@ function fly(img,target){
 }
 function addTrack(track,img){
  const enqueue=(!navigator.onLine&&!isDevice(track))||current&&!failed&&(playing||loading||state.queue.length)
- if(img)fly(img,enqueue?$('queue'):$('stage'))
+ if(img)fly(img,enqueue?$('drawerTab'):$('artwork'))
  remember(track)
  if(enqueue){
   state.queue.push(track)
   show('queue')
+  toggleDrawer(false)
   notice('Adicionado à fila: '+track.title)
  }else select(track)
 }
@@ -192,7 +178,7 @@ function covers(){
     empty.append(link)
    }
   }else{
-  empty.append(button('Adicionar música','+',()=>input.focus()),tab==='results'?'Nenhum resultado. Tente outra busca.':'As músicas que você adicionar aparecem aqui.')
+  empty.append(button('Adicionar música','+',()=>focusSearch()),tab==='results'?'Nenhum resultado. Tente outra busca.':'As músicas que você adicionar aparecem aqui.')
   }
   box.append(empty)
  }
@@ -200,6 +186,7 @@ function covers(){
   const el=document.createElement('article')
   el.className='tile'
   const img=new Image()
+  img.onerror=()=>{img.onerror=null;img.src=defaultCover}
   img.src=thumb(track.id)
   img.alt=''
   const title=document.createElement('span')
@@ -292,13 +279,13 @@ function select(track){
   releaseDevice()
   $('stage').classList.remove('device')
  }
- if(tab==='results')$('stage').scrollIntoView({block:'center',behavior:'smooth'})
+ toggleDrawer(false)
  revision++
  current=track
  failed=false
  loading=true
  remember(track)
- tint(track)
+ paintCover(track)
  $('status').textContent='CARREGANDO'
  $('title').textContent=track.title
  $('artist').textContent=track.channel
@@ -408,7 +395,7 @@ $('prev').onclick=()=>{
  else notice('Nenhuma faixa anterior.')
 }
 $('play').onclick=()=>{
- if(!current)return state.queue.length?nextTrack():input.focus()
+ if(!current)return state.queue.length?nextTrack():focusSearch()
  if(isDeezer(current))return select(current)
  if(failed&&isDevice(current))return chooseFiles(true)
  if(failed)return $('notice').querySelector('button')?.click()
@@ -493,7 +480,7 @@ $('file').onchange=async e=>{
  e.target.value=''
 }
 for(const t of ['queue','favorites','history'])$(t).onclick=()=>{revision++;notice('');show(t)}
-$('begin').onclick=()=>input.focus()
+$('begin').onclick=()=>focusSearch()
 $('help').onclick=()=>document.querySelector('dialog').showModal()
 $('close').onclick=()=>document.querySelector('dialog').close()
 form.onsubmit=async event=>{
@@ -502,10 +489,11 @@ form.onsubmit=async event=>{
  clearTimeout(skipTimer)
  const serial=++revision
  const query=input.value.trim()
- if(!query)return input.focus()
+ if(!query)return focusSearch()
  const id=videoId(query)
  if(id){
   resetSearch('')
+  toggleDrawer(false)
   input.value=''
   const track={id,title:'Vídeo do YouTube · '+id,channel:'YouTube'}
   addTrack(track)
@@ -536,9 +524,10 @@ form.onsubmit=async event=>{
   $('check').hidden=true
   show('results')
   notice('Resultados deste dispositivo.')
-  $('heading').scrollIntoView({block:'start',behavior:'smooth'})
+  $('drawer').scrollTop=0
   return
  }
+ toggleDrawer(true)
  notice('Buscando…')
  try{
   const res=await fetch('/api/search?q='+encodeURIComponent(query))
@@ -558,7 +547,7 @@ form.onsubmit=async event=>{
   results=[]
   $('check').hidden=false
   show('results')
-  $('heading').scrollIntoView({block:'start',behavior:'smooth'})
+  $('drawer').scrollTop=0
   await searchVersions(query,[...unique.values()],serial)
   if(serial===revision&&tab==='results'){
    covers()
@@ -581,6 +570,6 @@ form.onsubmit=async event=>{
   $('notice').append(link)
  }
 }
-show('queue')
+
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>notice('Modo offline indisponível neste navegador.'))

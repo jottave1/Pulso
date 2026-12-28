@@ -2,7 +2,7 @@
 
 Monte sua fila de músicas com vídeos do YouTube. Busque pelo nome ou cole um link, guarde seus **favoritos** e reencontre o que ouviu em **Recentes**.
 
-![Pulso com o player e a fila lado a lado](docs/player.png)
+![Pulso com capa central e atalhos laterais](docs/player.png)
 
 ## Ouvir arquivos do dispositivo
 
@@ -11,6 +11,14 @@ Clique em **Adicionar áudios** para escolher arquivos individuais ou em **Escol
 Para a troca automática, use nomes como `Artista - Título.mp3`. Se o YouTube devolver erro 100, 101 ou 150 ao carregar um vídeo e houver uma única correspondência de título e artista, o Pulso tenta tocar o arquivo local. O navegador pode exigir um clique para começar. Quando a busca já recusou o vídeo antes do clique, use **Tocar arquivo do dispositivo** para escolher o áudio.
 
 MP3, WAV, M4A, FLAC, AAC, OGG, Opus e WebM dependem dos codecs do navegador. O áudio permanece no dispositivo e deve ser selecionado novamente depois de recarregar a página. A biblioteca e os arquivos JSON guardam nomes e identificadores locais, sem copiar o conteúdo do áudio.
+
+## Player
+
+Toque no centro da capa para reproduzir ou pausar. A cor da capa aparece no fundo e no vidro ao redor do disco. O player do YouTube fica no canto inferior direito no computador e abaixo dos controles em telas estreitas.
+
+- **+** abre a biblioteca, onde você pode escolher arquivos, consultar os favoritos e reorganizar a fila.
+- A aba na lateral da capa mostra quantas músicas estão na fila. A coluna de capas vira uma faixa horizontal no celular.
+- Pressione **/** para buscar, **Espaço** para tocar ou pausar e **Esc** para fechar a biblioteca.
 
 ## Usar
 

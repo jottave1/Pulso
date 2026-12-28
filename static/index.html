@@ -12,17 +12,34 @@ if(location.hostname==='127.0.0.1'&&!new URLSearchParams(location.search).has('l
 </script>
 <title>Pulso • Player de música</title>
 <link rel="stylesheet" href="/static/style.css">
-<header><a class="brand" href="/"><i></i>Pulso</a>
-<form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar por nome ou colar link" maxlength="300" required><button>Buscar</button></form>
-<button id="help" title="Como usar" aria-label="Como usar">?</button></header>
-<div class="deviceBar">
-<button id="deviceBtn">+ Adicionar áudios</button>
-<button id="folderBtn">Escolher pasta</button>
-<span id="deviceInfo">Arquivos locais ficam só nesta aba.</span>
-<input id="audioFiles" type="file" multiple accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" hidden>
-<input id="folderFiles" type="file" multiple webkitdirectory hidden>
+
+<div class="shell">
+<main id="surface">
+<header><a class="brand" href="/" aria-label="Pulso, início"><i></i>Pulso</a>
+<form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar música ou colar link" maxlength="300" required><button title="Buscar" aria-label="Buscar" data-icon="arrow"></button></form>
+
+<div class="tools"><button id="like" title="Favoritar" disabled aria-label="Favoritar" data-icon="heart"></button><button id="browse" title="Biblioteca e fila" aria-label="Biblioteca e fila" data-icon="music"></button></div>
+</header>
+<section class="deck" aria-label="Player">
+<div class="coverBox">
+<div id="haze"></div>
+<div class="glass">
+<div class="sleeve"><img id="artwork" alt="" src="/static/sessions.png">
+<button id="play" class="accent" data-icon="play" aria-label="Reproduzir ou pausar"></button></div>
 </div>
-<main><section>
+<button id="drawerTab" title="Ver fila" aria-label="Abrir fila"><span>0</span><span data-icon="left"></span></button>
+</div>
+<div class="caption"><div><small id="status">PLAYER DO YOUTUBE</small><h2 id="title" aria-live="polite">O que vamos ouvir?</h2><p id="artist">Busque pelo nome ou cole um link</p></div>
+</div>
+
+<div class="progress"><time id="elapsed">0:00</time><input type="range" min="0" max="1" value="0" id="seek" aria-label="Posição" disabled><time id="total">0:00</time></div>
+
+<div class="transport">
+<button id="shuffle" data-icon="shuffle" title="Embaralhar fila" aria-label="Embaralhar fila"></button><button id="prev" data-icon="prev" title="Anterior" aria-label="Anterior"></button><button id="next" data-icon="next" title="Próxima" aria-label="Próxima"></button><button id="repeat" data-icon="repeat" aria-label="Repetição desligada" title="Repetição desligada"></button><button id="restart" title="Reiniciar" aria-label="Reiniciar" data-icon="restart"></button>
+</div>
+<div class="volume"><button id="mute" title="Silenciar" data-icon="sound" aria-label="Silenciar"></button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
+<div id="notice" role="status"></div>
+</section>
 <div id="stage">
 <div id="art">
 <div class="record"><div class="label"><i></i></div></div>
@@ -30,32 +47,39 @@ if(location.hostname==='127.0.0.1'&&!new URLSearchParams(location.search).has('l
 <button class="accent" id="begin"><span data-icon="search"></span>Buscar música</button></div></div>
 <div id="player"></div>
 </div>
-<div class="caption"><div><small id="status">PLAYER DO YOUTUBE</small><h2 id="title">Nenhuma faixa selecionada</h2><p id="artist">Busque uma música ou cole um link</p></div>
-<button id="like" disabled aria-label="Favoritar" data-icon="heart"></button></div>
-<div class="progress"><time id="elapsed">0:00</time><input type="range" min="0" max="1" value="0" id="seek" aria-label="Posição" disabled><time id="total">0:00</time></div>
-<div class="transport">
-<button id="shuffle" data-icon="shuffle" title="Embaralhar fila" aria-label="Embaralhar fila"></button>
-<button id="restart" title="Reiniciar" aria-label="Reiniciar" data-icon="restart"></button>
-<button id="prev" data-icon="prev" aria-label="Anterior"></button>
-<button id="play" class="accent" data-icon="play" aria-label="Reproduzir ou pausar"></button>
-<button id="next" data-icon="next" aria-label="Próxima"></button>
-<button id="repeat" data-icon="repeat" aria-label="Repetição desligada" title="Repetição desligada"></button>
-<div class="volume"><button id="mute" data-icon="sound" aria-label="Silenciar"></button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
+
+</main>
+<div class="rail" aria-label="Atalhos da biblioteca">
+<button id="add" title="Adicionar música" aria-label="Adicionar música" data-icon="plus"></button>
+<div id="railTracks"></div>
+<div class="railActions"><button id="import" title="Importar JSON" data-icon="import"></button><button id="export" title="Exportar JSON" data-icon="export"></button></div>
 </div>
-<div id="notice" role="status"></div>
-</section>
+</div>
+<div id="shade" hidden></div>
+<div id="drawer" role="dialog" aria-label="Biblioteca" hidden>
+<div class="drawerTop"><h2>Biblioteca</h2><div><button id="focusSearch" title="Buscar música" aria-label="Buscar música" data-icon="search"></button><button id="help" title="Como usar" aria-label="Como usar">?</button><button id="dismiss" title="Fechar biblioteca" aria-label="Fechar biblioteca" data-icon="close"></button></div></div>
+<div class="deviceBar">
+<button id="deviceBtn">+ Adicionar áudios</button>
+<button id="folderBtn">Escolher pasta</button>
+<span id="deviceInfo">Arquivos locais ficam só nesta aba.</span>
+<input id="audioFiles" type="file" multiple accept="audio/*,.mp3,.flac,.wav,.m4a,.ogg,.aac,.opus" hidden>
+<input id="folderFiles" type="file" multiple webkitdirectory hidden>
+</div>
+
 <aside><nav><button id="queue">Fila <b>0</b></button><button id="favorites">Favoritos</button><button id="history">Recentes</button></nav>
 <div id="list"></div></aside>
-</main>
+
 <section class="library">
-<div class="top"><h2 id="heading">Minha biblioteca</h2><div class="actions"><button id="import" title="Importar JSON" data-icon="import"></button><button id="export" title="Exportar JSON" data-icon="export"></button><input type="file" id="file" accept=".json" hidden></div></div>
+<div class="top"><h2 id="heading">Minha biblioteca</h2><div class="actions"><input type="file" id="file" accept=".json" hidden></div></div>
 <div id="check" hidden><p id="progressText" role="status"></p><div id="preview"></div></div>
 <div id="covers"></div></section>
+
+</div>
 <dialog><button id="close" aria-label="Fechar">×</button><h2>Como usar o Pulso</h2>
 <p>Em <b>Adicionar áudios</b> ou <b>Escolher pasta</b>, escolha seus arquivos. Use o formato Artista - Título.mp3 para combinar com o vídeo. Ao recarregar, selecione os arquivos novamente.</p>
 <p>Cole um link do YouTube e pressione Enter. Com uma faixa tocando, o próximo link entra na fila. Clique numa capa para adicionar ou use o botão de reprodução para tocar agora.</p>
 <p>Digite o nome da música e toque em <b>Tocar agora</b>. A busca usa o Wikidata e sua biblioteca. Se faltar uma versão, tente outro título ou cole o link do YouTube.</p>
 <p>Se o YouTube recusar a faixa, o Pulso tenta o Deezer. O widget pode oferecer apenas uma prévia ou pedir um clique para tocar.</p>
 <p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p><p>Suas listas ficaram no endereço antigo? <a href="http://127.0.0.1:5098/?listas-antigas" target="_blank" rel="noopener">Abrir listas antigas</a> para exportar o JSON e importar em localhost.</p></dialog>
-<script src="/static/check.js"></script><script src="/static/device.js"></script><script src="/static/online.js"></script><script src="/static/app.js"></script></html>
+<script src="/static/check.js"></script><script src="/static/device.js"></script><script src="/static/online.js"></script><script src="/static/app.js"></script><script src="/static/glass.js"></script></html>
 
