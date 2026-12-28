@@ -134,3 +134,7 @@ dialog::backdrop{background:#060410b0}
 #deviceTitle{font-size:clamp(20px,3vw,43px);line-height:1.1;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:12px}
 #deviceArtist{color:white;font-size:14px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 @media(max-width:630px){.deviceBar button{font-size:13px}.deviceBar{gap:6px}}
+body.deezer #stage{min-height:310px;aspect-ratio:auto;background:#15131f}
+body.deezer #deezerFrame{height:100%;width:100%;border-radius:18px}
+body.deezer .progress,body.deezer .volume,body.deezer #play,body.deezer #restart,body.deezer #repeat{display:none}
+.onlineBadge{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#dbb7ff;margin-top:4px}

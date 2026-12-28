@@ -20,7 +20,7 @@ const form=$('search'), input=form.querySelector('input'), list=$('list')
 
 const valid=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{11}$/.test(id)
 function normalize(raw){
- if(!(valid(raw?.id)||typeof raw?.id==='string'&&/^local:[0-9]+:[0-9]+:.{1,320}$/.test(raw.id))||typeof raw.title!=='string'||typeof raw.channel!=='string')throw Error('Faixa inválida.')
+ if(!(valid(raw?.id)||isDeezer(raw)||typeof raw?.id==='string'&&/^local:[0-9]+:[0-9]+:.{1,320}$/.test(raw.id))||typeof raw.title!=='string'||typeof raw.channel!=='string')throw Error('Faixa inválida.')
  return {id:raw.id,title:raw.title.slice(0,250),channel:raw.channel.slice(0,150),duration:typeof raw.duration==='number'?raw.duration:0}
 }
 function read(data){
@@ -127,12 +127,12 @@ function show(key){
 
 let repeatMode=0,failed=false,playing=false,dragging=false,loading=false
 const clock=seconds=>Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
-const thumb=id=>isDevice({id})?localArtwork:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
+const thumb=id=>isDevice({id})||isDeezer({id})?localArtwork:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'
 function remember(track){
  state.library=[track,...state.library.filter(t=>t.id!==track.id)].slice(0,500)
 }
 function tint(track){
- if(isDevice(track))return document.documentElement.style.removeProperty('--tone')
+ if(isDevice(track)||isDeezer(track))return document.documentElement.style.removeProperty('--tone')
  const img=new Image()
  img.crossOrigin='anonymous'
  img.onload=()=>{
@@ -205,7 +205,7 @@ function covers(){
   const title=document.createElement('span')
   title.textContent=track.title
   const meta=document.createElement('p')
-  meta.textContent=track.channel+(track.duration?' · '+clock(track.duration):'')
+  meta.textContent=(isDeezer(track)?'Deezer · ':'')+track.channel+(track.duration?' · '+clock(track.duration):'')
   const cover=button('Adicionar '+track.title,'',()=>addTrack(track,img))
   cover.append(img,title,meta)
   const now=button('Tocar agora','',()=>select(track))
@@ -248,7 +248,7 @@ function issue(code){
   network:'Falha ao carregar o player. Confira a conexão e as permissões do navegador.'
  }
  notice((reasons[code]||'O YouTube não conseguiu reproduzir este vídeo.')+' ')
- if(!current||isDevice(current))return
+ if(!current||isDevice(current)||isDeezer(current))return
  const link=youtubeLink(current.id,'Abrir no YouTube')
  const retry=button('Tentar novamente','Tentar novamente',()=>{
   if(player?.destroy)player.destroy()
@@ -271,7 +271,23 @@ function issue(code){
  }
  if(state.queue.length)$('notice').append(button('Próxima','Próxima',nextTrack))
 }
+let skipTimer
+function scheduleNext(track,serial){
+ clearTimeout(skipTimer)
+ if(!state.queue.length||!navigator.onLine)return
+ notice('Faixa indisponível. Avançando para a próxima da fila…')
+ $('notice').append(button('Parar avanço','Parar avanço',()=>{
+  clearTimeout(skipTimer)
+  notice('Avanço cancelado.')
+ }))
+ skipTimer=setTimeout(()=>{
+  if(revision!==serial||current!==track||!failed||!state.queue.length)return
+  nextTrack()
+ },1200)
+}
 function select(track){
+ clearTimeout(skipTimer)
+ removeWidget()
  if(!isDevice(track)){
   releaseDevice()
   $('stage').classList.remove('device')
@@ -289,6 +305,7 @@ function select(track){
  notice('')
  show(tab==='results'?'queue':tab)
  if(isDevice(track))return playDevice(track)
+ if(isDeezer(track))return mountWidget(track)
  if(!navigator.onLine)return issue('offline')
  if(player){
   if(ready)player.loadVideoById(track.id)
@@ -325,6 +342,12 @@ function select(track){
    }
    if([2,100,101,150].includes(e.data))blockVideo(current.id,[101,150].includes(e.data)?current:null,e.data)
    issue(e.data)
+   if([100,101,150].includes(e.data)){
+    const blocked=current,serial=revision
+    switchOnline(blocked,serial).finally(()=>{
+     if(serial===revision&&current===blocked&&failed)scheduleNext(blocked,serial)
+    })
+   }
   },
   onAutoplayBlocked:e=>{if(e.target!==player)return;loading=false;notice('Toque em reproduzir no player do YouTube.')},
   onStateChange:e=>{
@@ -357,16 +380,16 @@ function select(track){
   }
  }})
 }
-window.onYouTubeIframeAPIReady=()=>{if(current&&!player&&navigator.onLine)select(current)}
+window.onYouTubeIframeAPIReady=()=>{if(current&&!isDeezer(current)&&!player&&navigator.onLine)select(current)}
 function loadScript(){
  const script=document.createElement('script')
  script.src='https://www.youtube.com/iframe_api'
- script.onerror=()=>{if(current&&!isDevice(current))issue('network')}
+ script.onerror=()=>{if(current&&!isDeezer(current)&&!isDevice(current))issue('network')}
  document.head.append(script)
 }
 if(navigator.onLine)loadScript()
 else issue('offline')
-window.onoffline=()=>{if(!isDevice(current))issue('offline')}
+window.onoffline=()=>{if(isDeezer(current))notice('Sem internet para o Deezer.');else if(!isDevice(current))issue('offline')}
 window.ononline=()=>{
  if(!window.YT?.Player)loadScript()
  notice('Conexão restabelecida. Toque em reproduzir.')
@@ -386,6 +409,7 @@ $('prev').onclick=()=>{
 }
 $('play').onclick=()=>{
  if(!current)return state.queue.length?nextTrack():input.focus()
+ if(isDeezer(current))return select(current)
  if(failed&&isDevice(current))return chooseFiles(true)
  if(failed)return $('notice').querySelector('button')?.click()
  if(ready)player.getPlayerState()===1?player.pauseVideo():player.playVideo()
@@ -475,6 +499,7 @@ $('close').onclick=()=>document.querySelector('dialog').close()
 form.onsubmit=async event=>{
  event.preventDefault()
  cancelProbe()
+ clearTimeout(skipTimer)
  const serial=++revision
  const query=input.value.trim()
  if(!query)return input.focus()
@@ -522,8 +547,12 @@ form.onsubmit=async event=>{
   notice('')
   const clean=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const words=clean(query).split(/\s+/)
-  const local=state.library.filter(t=>!isDevice(t)&&words.every(w=>clean(t.title+' '+t.channel).includes(w)))
-  if(!res.ok&&!local.length)throw Error(data.error)
+  const local=state.library.filter(t=>!isDevice(t)&&!isDeezer(t)&&words.every(w=>clean(t.title+' '+t.channel).includes(w)))
+  if(!res.ok&&!local.length){
+   $('check').hidden=true
+   show('results')
+   return onlineAlternative(query,serial)
+  }
   const unique=new Map()
   for(const track of [...local,...(res.ok?data.map(normalize):[])])if(!unique.has(track.id))unique.set(track.id,track)
   results=[]
@@ -531,11 +560,18 @@ form.onsubmit=async event=>{
   show('results')
   $('heading').scrollIntoView({block:'start',behavior:'smooth'})
   await searchVersions(query,[...unique.values()],serial)
-  if(serial===revision&&tab==='results')covers()
+  if(serial===revision&&tab==='results'){
+   covers()
+   if(!results.length)await onlineAlternative(query,serial)
+  }
  }catch(err){
   if(serial!==revision)return
   $('check').hidden=true
   if(tab==='results')covers()
+  if(navigator.onLine&&!results.length){
+   show('results')
+   return onlineAlternative(query,serial)
+  }
   notice(err.message+' ')
   const link=document.createElement('a')
   link.href='https://www.youtube.com/results?search_query='+encodeURIComponent(query)

@@ -170,5 +170,34 @@ def search():
     return jsonify(error='YouTube indisponível. Tente novamente ou cole um link.'), 502
 
 
+@app.get('/api/deezer')
+def deezer():
+    """Somente metadados. A reprodução é responsabilidade do widget oficial."""
+    query = request.args.get('q', '').strip()
+    if not 1 <= len(query) <= 150 or '://' in query:
+        return jsonify(error='Informe o nome da faixa e o artista.'), 400
+    params = urlencode({'q': query, 'limit': 12})
+    req = Request('https://api.deezer.com/search/track?' + params,
+                  headers={'User-Agent': 'Pulso/2.1 (https://github.com/jottave1/Pulso)'})
+    try:
+        with urlopen(req, timeout=6) as response:
+            rows = json.load(response)['data']
+        matches = []
+        seen = set()
+        for row in rows:
+            number = row.get('id')
+            title = row.get('title')
+            artist = (row.get('artist') or {}).get('name')
+            if (type(number) is not int or number <= 0 or number in seen
+                    or not isinstance(title, str) or not isinstance(artist, str)
+                    or row.get('readable') is False):
+                continue
+            seen.add(number)
+            matches.append(dict(id=f'deezer:{number}', title=title, channel=artist))
+        return jsonify(matches)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return jsonify(error='Deezer indisponível. Tente de novo em instantes.'), 502
+
+
 if __name__ == '__main__':
     app.run('127.0.0.1', 5098)

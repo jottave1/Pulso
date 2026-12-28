@@ -1,5 +1,5 @@
-const version='pulso-shell-8'
-const files=['/','/static/device.js','/static/disco.svg','/static/check.js','/static/app.js','/static/style.css']
+const version='pulso-shell-10'
+const files=['/','/static/online.js','/static/device.js','/static/disco.svg','/static/check.js','/static/app.js','/static/style.css']
 self.addEventListener('install',event=>event.waitUntil(
  caches.open(version).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting())
 ))

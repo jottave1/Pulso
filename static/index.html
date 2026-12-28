@@ -3,6 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
+<script>
+if(location.hostname==='127.0.0.1'&&!new URLSearchParams(location.search).has('listas-antigas')){
+ const next=new URL(location.href)
+ next.hostname='localhost'
+ location.replace(next)
+}
+</script>
 <title>Pulso • Player de música</title>
 <link rel="stylesheet" href="/static/style.css">
 <header><a class="brand" href="/"><i></i>Pulso</a>
@@ -48,6 +55,7 @@
 <p>Em <b>Adicionar áudios</b> ou <b>Escolher pasta</b>, escolha seus arquivos. Use o formato Artista - Título.mp3 para combinar com o vídeo. Ao recarregar, selecione os arquivos novamente.</p>
 <p>Cole um link do YouTube e pressione Enter. Com uma faixa tocando, o próximo link entra na fila. Clique numa capa para adicionar ou use o botão de reprodução para tocar agora.</p>
 <p>Digite o nome da música e toque em <b>Tocar agora</b>. A busca usa o Wikidata e sua biblioteca. Se faltar uma versão, tente outro título ou cole o link do YouTube.</p>
-<p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p></dialog>
-<script src="/static/check.js"></script><script src="/static/device.js"></script><script src="/static/app.js"></script></html>
+<p>Se o YouTube recusar a faixa, o Pulso tenta o Deezer. O widget pode oferecer apenas uma prévia ou pedir um clique para tocar.</p>
+<p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p><p>Suas listas ficaram no endereço antigo? <a href="http://127.0.0.1:5098/?listas-antigas" target="_blank" rel="noopener">Abrir listas antigas</a> para exportar o JSON e importar em localhost.</p></dialog>
+<script src="/static/check.js"></script><script src="/static/device.js"></script><script src="/static/online.js"></script><script src="/static/app.js"></script></html>
 

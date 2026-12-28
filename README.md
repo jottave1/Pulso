@@ -31,6 +31,16 @@ Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão d
 
 Se o player retornar 101 ou 150, o Pulso separa as faixas restritas na lista **Abrir no YouTube**. Escolha uma delas para abrir o endereço original em outra aba. O YouTube decide se a reprodução está disponível para sua conta e região. Se uma faixa falhar depois da verificação e outra da mesma busca estiver preparada, **Testar outra versão** troca o vídeo no player.
 
+### Deezer dentro do Pulso
+
+Se o player do YouTube não conseguir preparar nenhum resultado, o Pulso consulta o catálogo do Deezer pelo título e artista. Quando a identificação é inequívoca e não há outra faixa tocando, o [widget oficial](https://widget.deezer.com/) abre dentro do Pulso e solicita reprodução automática. Em caso de dúvida, selecione a versão desejada.
+
+Na reprodução, os erros 100, 101 e 150 acionam a procura por um arquivo local correspondente já selecionado e, em seguida, pela alternativa online. O Deezer determina se oferece apenas uma prévia. O navegador pode exigir um clique em Play. Use os controles do widget para volume, pausa e posição. Para passar à próxima faixa no Deezer, use a seta do Pulso.
+
+O Pulso envia ao catálogo do Deezer os termos consultados quando precisa dessa alternativa. A API Flask recebe metadados e a reprodução fica no widget oficial.
+
+Se o YouTube recusar a faixa e as alternativas não resolverem, o Pulso aguarda 1,2 segundo e avança para a próxima da fila. Você pode cancelar o avanço. A faixa recusada fica fora da repetição.
+
 ## Busca
 
 Digite o nome da faixa e pressione **Enter**. Escolha **Tocar agora** na capa ou use **+** para guardar na fila. A busca funciona sem chave e combina a biblioteca local com os registros do [Wikidata](https://www.wikidata.org/wiki/Property:P1651) que possuem um identificador de vídeo do YouTube.
@@ -54,7 +64,6 @@ python app.py
 
 Use PowerShell 7 para o comando acima. A chave fica no servidor. Cada pesquisa consome cota da [API de busca](https://developers.google.com/youtube/v3/docs/search/list).
 
-
 ## Executar localmente
 
 Com Python 3.11 ou superior, abra **Iniciar.bat** no Windows ou execute na pasta do projeto:
@@ -64,7 +73,9 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Abra **http://127.0.0.1:5098/** no navegador. Para usar a busca interna pela primeira vez, instale as dependências e siga a seção **Busca**.
+Abra **http://localhost:5098/** no navegador. Use esse endereço para o player do YouTube. O Flask continua ouvindo apenas na interface local do computador.
+
+Se usava o endereço numérico, abra [as listas antigas](http://127.0.0.1:5098/?listas-antigas) no mesmo navegador, exporte o JSON e importe em localhost. Faça um backup das listas atuais antes de substituir os dados. O navegador mantém as duas bibliotecas separadas.
 
 <img src="docs/celular.png" width="300" alt="Pulso em uma tela de celular">
 
@@ -72,4 +83,4 @@ Abra **http://127.0.0.1:5098/** no navegador. Para usar a busca interna pela pri
 
 Python e Flask para consultar o YouTube. HTML, CSS, JavaScript e Canvas para a interface e a onda da tela inicial. O [player oficial do YouTube](https://developers.google.com/youtube/iframe_api_reference) controla a reprodução. O navegador salva as listas em localStorage.
 
-Projeto independente inspirado no [Plauer](https://github.com/gabrueldev/plauer). YouTube é uma marca do Google.
+A escolha de localhost no iniciador e o avanço da fila após uma recusa seguem a ideia do [Plauer](https://github.com/gabrueldev/plauer). YouTube é uma marca do Google.
