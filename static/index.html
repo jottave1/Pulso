@@ -35,10 +35,11 @@
 </main>
 <section class="library">
 <div class="top"><h2 id="heading">Minha biblioteca</h2><div class="actions"><button id="import" title="Importar JSON" data-icon="import"></button><button id="export" title="Exportar JSON" data-icon="export"></button><input type="file" id="file" accept=".json" hidden></div></div>
+<div id="check" hidden><p id="progressText" role="status"></p><div id="preview"></div></div>
 <div id="covers"></div></section>
 <dialog><button id="close" aria-label="Fechar">×</button><h2>Como usar o Pulso</h2>
 <p>Cole um link do YouTube e pressione Enter. Com uma faixa tocando, o próximo link entra na fila. Clique numa capa para adicionar ou use o botão de reprodução para tocar agora.</p>
 <p>Digite o nome da música e toque em <b>Tocar agora</b>. A busca usa o Wikidata e sua biblioteca. Se faltar uma versão, tente outro título ou cole o link do YouTube.</p>
 <p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p></dialog>
-<script src="/static/app.js"></script></html>
+<script src="/static/check.js"></script><script src="/static/app.js"></script></html>
 

@@ -65,6 +65,7 @@ function saveLike(){
  $('like').querySelector('svg').style.fill=liked?'currentColor':'none'
 }
 function show(key){
+ if(key!=='results')cancelProbe()
  tab=key
  list.replaceChildren()
  for(const t of ['queue','favorites','history'])$(t).classList.toggle('active',tab===t)
@@ -172,7 +173,7 @@ function covers(){
  box.replaceChildren()
  $('heading').textContent=tab==='results'?'Resultados da busca':'Minha biblioteca'
  const items=tab==='results'?results:state.library
- if(!items.length){
+ if(!items.length && !(tab==='results'&&!$('check').hidden)){
   const empty=document.createElement('div')
   empty.className='placeholder'
   empty.append(button('Adicionar música','+',()=>input.focus()),tab==='results'?'Nenhum resultado. Tente outra busca.':'As músicas que você adicionar aparecem aqui.')
@@ -286,7 +287,10 @@ function select(track){
    e.target.setVolume(Number($('volume').value))
    if(current.id!==track.id)e.target.loadVideoById(current.id)
   },
-  onError:e=>issue(e.data),
+  onError:e=>{
+   if([2,100,101,150].includes(e.data))blockVideo(current.id)
+   issue(e.data)
+  },
   onAutoplayBlocked:()=>{loading=false;notice('Toque em reproduzir no player do YouTube.')},
   onStateChange:e=>{
    playing=e.data===1
@@ -433,6 +437,7 @@ $('help').onclick=()=>document.querySelector('dialog').showModal()
 $('close').onclick=()=>document.querySelector('dialog').close()
 form.onsubmit=async event=>{
  event.preventDefault()
+ cancelProbe()
  const serial=++revision
  const query=input.value.trim()
  if(!query)return input.focus()
@@ -470,12 +475,15 @@ form.onsubmit=async event=>{
   const local=state.library.filter(t=>words.every(w=>clean(t.title+' '+t.channel).includes(w)))
   const unique=new Map()
   for(const track of [...local,...data.map(normalize)])if(!unique.has(track.id))unique.set(track.id,track)
-  results=[...unique.values()]
+  results=[]
+  $('check').hidden=false
   show('results')
-  if(!results.length)notice('Tente buscar pelo título original ou inclua o nome do artista.')
   $('heading').scrollIntoView({block:'start',behavior:'smooth'})
+  await screenTracks([...unique.values()].slice(0,12),serial)
+  if(serial===revision&&tab==='results')covers()
  }catch(err){
   if(serial!==revision)return
+  if(tab==='results')covers()
   notice(err.message+' ')
   const link=document.createElement('a')
   link.href='https://www.youtube.com/results?search_query='+encodeURIComponent(query)

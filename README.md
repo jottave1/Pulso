@@ -23,11 +23,15 @@ Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão d
 
 Digite o nome da faixa e pressione **Enter**. Escolha **Tocar agora** na capa ou use **+** para guardar na fila. A busca funciona sem chave e combina a biblioteca local com os registros do [Wikidata](https://www.wikidata.org/wiki/Property:P1651) que possuem um identificador de vídeo do YouTube.
 
+Antes de exibir uma capa, o Pulso pede ao [player oficial](https://developers.google.com/youtube/iframe_api_reference#cueVideoById) que prepare o vídeo sem tocar. Só entram na busca os itens que chegam ao estado **5 (preparado)**. A liberação vale por cinco minutos no app. Vídeos com erro 100, 101 ou 150 ficam fora das buscas por 15 minutos na aba. Se a consulta falhar, o app avisa.
+
+A preparação não garante que o YouTube autorize o início da reprodução. Se nenhuma versão passar, tente a combinação de título e artista ou cole um link direto.
+
 O catálogo colaborativo tem cobertura parcial. Se faltar um resultado, inclua o artista, experimente o nome original ou cole o link direto. Nessa modalidade, o nome exibido vem do cadastro da obra e a duração aparece ao carregar o player.
 
 ### Busca ampliada opcional
 
-Para usar o catálogo oficial do YouTube, ative a **YouTube Data API v3** no [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e crie uma chave restrita a essa API. No PowerShell, defina a variÃ¡vel antes de iniciar o servidor na mesma janela:
+Para usar o catálogo oficial do YouTube, ative a **YouTube Data API v3** no [Google Cloud](https://console.cloud.google.com/apis/library/youtube.googleapis.com) e crie uma chave restrita a essa API. No PowerShell, defina a variável antes de iniciar o servidor na mesma janela:
 
 ```powershell
 $env:YOUTUBE_API_KEY = Read-Host "Chave do YouTube" -MaskInput

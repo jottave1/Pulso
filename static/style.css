@@ -113,3 +113,6 @@ dialog::backdrop{background:#060410b0}
 @media(max-width:480px){form input{font-size:14px}form button{padding:9px 14px}}
 .tile button[aria-label="Tocar agora"]{font-size:12px;gap:5px;min-height:30px}
 .tile button.plus{top:45px}
+#preview{width:min(100%,360px);height:204px;position:relative;margin:12px 0}
+#check[hidden]{display:none}
+#progressText{color:var(--accent);padding-top:10px}
