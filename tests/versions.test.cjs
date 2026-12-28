@@ -67,3 +67,24 @@ test('Uma falha de conexão não dispara outra busca',async()=>{
  await f.env.searchVersions('Teste',[original],1)
  assert.equal(f.requests.length,0)
 })
+
+test('Erros de incorporação mantêm um link externo sem aprovar o vídeo',async()=>{
+ const f=fixture([])
+ f.env.results.push(original)
+ f.env.covers=()=>{}
+ f.env.resetSearch('Teste')
+ f.env.results.push(original)
+ f.env.blockVideo(original.id,original,150)
+ assert.equal(f.env.results.length,0)
+ assert.equal(vm.runInContext('externalTracks.size',f.env),1)
+ f.env.resetSearch('Nova busca')
+ assert.equal(vm.runInContext('externalTracks.size',f.env),0)
+})
+
+test('Não troca a obra pedida por uma de outro artista com final parecido',async()=>{
+ const wrong=track('City of Blinding Lights','ggggggggggg')
+ const song=track('Blinding Lights','hhhhhhhhhhh')
+ const f=fixture([wrong.id],[wrong])
+ await f.env.searchVersions('Blinding Lights',[song,wrong],1)
+ assert.equal(f.results.length,0)
+})

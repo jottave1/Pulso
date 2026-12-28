@@ -173,7 +173,8 @@ function covers(){
  box.replaceChildren()
  $('heading').textContent=tab==='results'?'Resultados da busca':'Minha biblioteca'
  const items=tab==='results'?results:state.library
- if(!items.length && !(tab==='results'&&!$('check').hidden)){
+ if(tab==='results'&&externalTracks.size&&!items.length)outsideResults(box)
+ if(!items.length && !(tab==='results'&&(!$('check').hidden||externalTracks.size))){
   const empty=document.createElement('div')
   empty.className='placeholder'
   if(tab==='results'&&emptyQuery){
@@ -227,6 +228,7 @@ function covers(){
   }
   box.append(el)
  }
+ if(tab==='results'&&items.length&&externalTracks.size&&$('check').hidden)outsideResults(box)
 }
 function issue(code){
  failed=true
@@ -246,12 +248,8 @@ function issue(code){
  }
  notice((reasons[code]||'O YouTube não conseguiu reproduzir este vídeo.')+' ')
  if(!current)return
- const link=document.createElement('a')
- link.href='https://www.youtube.com/watch?v='+current.id
- link.target='_blank'
- link.rel='noopener'
- link.textContent='Abrir no YouTube ↗'
- $('notice').append(link,button('Tentar novamente','Tentar novamente',()=>{
+ const link=youtubeLink(current.id,'Abrir no YouTube')
+ const retry=button('Tentar novamente','Tentar novamente',()=>{
   if(player?.destroy)player.destroy()
   player=null
   ready=false
@@ -262,7 +260,14 @@ function issue(code){
   }
   select(current)
   if(!window.YT?.Player)loadScript()
- }))
+ })
+ $('notice').append(link,retry)
+ if([101,150].includes(code)){
+  const alternative=results.find(t=>t.id!==current.id&&approved.get(t.id)>Date.now())
+  if(alternative&&searchTerm&&[...externalTracks.values()].some(t=>t.id===current.id)){
+   $('notice').append(button('Testar outra versão','Testar outra versão',()=>select(alternative)))
+  }
+ }
  if(state.queue.length)$('notice').append(button('Próxima','Próxima',nextTrack))
 }
 function select(track){
@@ -303,7 +308,7 @@ function select(track){
    if(current.id!==track.id)e.target.loadVideoById(current.id)
   },
   onError:e=>{
-   if([2,100,101,150].includes(e.data))blockVideo(current.id)
+   if([2,100,101,150].includes(e.data))blockVideo(current.id,[101,150].includes(e.data)?current:null,e.data)
    issue(e.data)
   },
   onAutoplayBlocked:()=>{loading=false;notice('Toque em reproduzir no player do YouTube.')},
@@ -458,6 +463,7 @@ form.onsubmit=async event=>{
  if(!query)return input.focus()
  const id=videoId(query)
  if(id){
+  resetSearch('')
   input.value=''
   const track={id,title:'Vídeo do YouTube · '+id,channel:'YouTube'}
   addTrack(track)
@@ -478,9 +484,8 @@ form.onsubmit=async event=>{
   return
  }
  if(/^https?:/i.test(query))return notice('Cole o link de um vídeo individual do YouTube.')
- emptyQuery=''
+ resetSearch(query)
  if(tab==='results'){
-  results=[]
   show('queue')
  }
  notice('Buscando…')
@@ -488,13 +493,13 @@ form.onsubmit=async event=>{
   const res=await fetch('/api/search?q='+encodeURIComponent(query))
   const data=await res.json()
   if(serial!==revision)return
-  if(!res.ok)throw Error(data.error)
   notice('')
   const clean=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
   const words=clean(query).split(/\s+/)
   const local=state.library.filter(t=>words.every(w=>clean(t.title+' '+t.channel).includes(w)))
+  if(!res.ok&&!local.length)throw Error(data.error)
   const unique=new Map()
-  for(const track of [...local,...data.map(normalize)])if(!unique.has(track.id))unique.set(track.id,track)
+  for(const track of [...local,...(res.ok?data.map(normalize):[])])if(!unique.has(track.id))unique.set(track.id,track)
   results=[]
   $('check').hidden=false
   show('results')

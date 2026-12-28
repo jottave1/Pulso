@@ -19,6 +19,10 @@ Após a primeira visita, o Pulso pode abrir offline com as listas locais. A repr
 
 Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão do vídeo. O canal restringiu a reprodução incorporada. No erro **153**, abra o endereço local pelo servidor e confira se o navegador permite enviar a referência do site. Consulte os [códigos do player](https://developers.google.com/youtube/iframe_api_reference#onError).
 
+### Quando o YouTube recusa a faixa
+
+Se o player retornar 101 ou 150, o Pulso separa as faixas restritas na lista **Abrir no YouTube**. Escolha uma delas para abrir o endereço original em outra aba. O YouTube decide se a reprodução está disponível para sua conta e região. Se uma faixa falhar depois da verificação e outra da mesma busca estiver preparada, **Testar outra versão** troca o vídeo no player.
+
 ## Busca
 
 Digite o nome da faixa e pressione **Enter**. Escolha **Tocar agora** na capa ou use **+** para guardar na fila. A busca funciona sem chave e combina a biblioteca local com os registros do [Wikidata](https://www.wikidata.org/wiki/Property:P1651) que possuem um identificador de vídeo do YouTube.

@@ -1,8 +1,56 @@
 const rejected=new Map()
+const rejectedReason=new Map()
 const approved=new Map()
 let cancelProbe=()=>{}
 let emptyQuery=''
-function blockVideo(id){
+const externalTracks=new Map()
+let searchTerm=''
+
+function resetSearch(query){
+ emptyQuery=''
+ searchTerm=query
+ externalTracks.clear()
+ results=[]
+}
+
+function youtubeLink(id,label){
+ const a=document.createElement('a')
+ a.href='https://www.youtube.com/watch?v='+id
+ a.target='_blank'
+ a.rel='noopener'
+ a.textContent=label+' \u2197'
+ return a
+}
+
+function outsideResults(box){
+ if(!externalTracks.size)return
+ const group=document.createElement('div')
+ group.className='outside'
+ const title=document.createElement('h3')
+ title.textContent='Abrir no YouTube'
+ const description=document.createElement('p')
+ description.textContent='O player incorporado recusou estas versões. Os links abrem o vídeo original em outra aba.'
+ group.append(title,description)
+ for(const track of externalTracks.values()){
+  const link=youtubeLink(track.id,'Assistir no YouTube')
+  const name=document.createElement('strong')
+  name.textContent=track.title
+  const artist=document.createElement('span')
+  artist.textContent=track.channel
+  const text=document.createElement('div')
+  text.append(name,artist)
+  const img=new Image()
+  img.alt=''
+  img.src=thumb(track.id)
+  link.prepend(img,text)
+  group.append(link)
+ }
+ box.append(group)
+}
+
+function blockVideo(id,track,code){
+ rejectedReason.set(id,code)
+ if(track&&searchTerm&&results.some(t=>t.id===id))externalTracks.set(id,track)
  rejected.set(id,Date.now()+15*60*1000)
  approved.delete(id)
  results=results.filter(item=>item.id!==id)
@@ -83,7 +131,8 @@ async function screenTracks(candidates,serial){
      results.push(track)
      covers()
     }else if([2,100,101,150].includes(outcome)){
-     blockVideo(track.id)
+     if([101,150].includes(outcome))externalTracks.set(track.id,track)
+     blockVideo(track.id,null,outcome)
     }else if(outcome===153){
      throw Error('O YouTube não identificou o Pulso. Abra o app pelo Iniciar.bat.')
     }else{
@@ -106,6 +155,11 @@ const fold=text=>text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCas
 const tokens=text=>fold(text).match(/[\p{L}\p{N}]+/gu)||[]
 
 function relatedVersion(track,query,originals){
+ const name=tokens(track.title).join(' ')
+ const phrase=tokens(query).join(' ')
+ if(phrase&&originals.some(o=>tokens(o.title).join(' ')===phrase)&&
+    !name.startsWith(phrase+' ')&&name!==phrase&&!versionPattern.test(name)&&
+    name!==tokens(track.channel).join(' ')+' '+phrase)return false
  const text=new Set(tokens(track.title+' '+track.channel))
  const requested=tokens(query)
  if(!requested.length)return false
@@ -138,7 +192,11 @@ async function searchVersions(query,candidates,serial){
  const verify=async(batch,label)=>{
   const fresh=[]
   for(const track of batch){
-   if(checked.has(track.id)||rejected.get(track.id)>Date.now())continue
+   if(checked.has(track.id))continue
+   if(rejected.get(track.id)>Date.now()){
+    if(rejectedReason.get(track.id)===150||rejectedReason.get(track.id)===101)externalTracks.set(track.id,track)
+    continue
+   }
    checked.add(track.id)
    fresh.push(track)
    if(fresh.length===10)break
@@ -175,11 +233,15 @@ async function searchVersions(query,candidates,serial){
  $('check').hidden=true
  const data=await response.json()
  if(!active())return
- if(!response.ok)throw Error(data.error)
+ if(!response.ok){
+  emptyQuery=query
+  throw Error(data.error)
+ }
  const variants=data.map(normalize).filter(t=>relatedVersion(t,query,primary))
  variants.sort((a,b)=>Number(extra(b))-Number(extra(a)))
  const complete=await verify(variants,'Conferindo versões alternativas no player…')
  if(!active()||!complete)return
  if(!results.length)emptyQuery=query
+ if(!results.length&&externalTracks.size)return notice('O YouTube restringiu a reprodução incorporada. Escolha uma versão para abrir no YouTube.')
  notice(results.length?'Encontrei outras versões disponíveis.':'Nenhuma versão disponível no player. Tente incluir o artista ou colar outro link.')
 }
