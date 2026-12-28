@@ -1,36 +1,44 @@
 <!doctype html>
 <html lang="pt-BR">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Pulso • Player de música</title>
 <link rel="stylesheet" href="/static/style.css">
-<header><a class="brand" href="/"><i></i>Pulso</a><form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar no YouTube ou colar um link" maxlength="300" required><button>Buscar</button></form>
-<button id="help" aria-label="Como usar" title="Como usar">?</button></header>
-<main>
-<section>
+<header><a class="brand" href="/"><i></i>Pulso</a>
+<form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar ou colar link do YouTube" maxlength="300" required><button>Buscar</button></form>
+<button id="help" title="Como usar" aria-label="Como usar">?</button></header>
+<main><section>
 <div id="stage">
-<div id="art"><canvas></canvas><div class="intro"><div class="eyebrow"><i></i> PLAYER DO YOUTUBE</div>
-<h1>Sinta o<br>seu ritmo<span>.</span></h1>
-<button id="begin" class="accent"><span data-icon="search"></span>Buscar música</button></div></div>
+<div id="art">
+<div class="record"><div class="label"><i></i></div></div>
+<div class="intro"><small>✦ &nbsp; PULSO SESSIONS</small><h1>Sinta o<br>seu ritmo.</h1>
+<button class="accent" id="begin"><span data-icon="search"></span>Buscar música</button></div></div>
 <div id="player"></div>
 </div>
-<div class="caption"><div><small>TOCANDO AGORA</small><h2 id="title">Nenhuma música selecionada</h2><p id="artist">Escolha um vídeo para começar</p></div>
+<div class="caption"><div><small id="status">PLAYER DO YOUTUBE</small><h2 id="title">Nenhuma faixa selecionada</h2><p id="artist">Busque uma música ou cole um link</p></div>
 <button id="like" disabled aria-label="Favoritar" data-icon="heart"></button></div>
+<div class="progress"><time id="elapsed">0:00</time><input type="range" min="0" max="1" value="0" id="seek" aria-label="Posição" disabled><time id="total">0:00</time></div>
 <div class="transport">
-<button id="shuffle" data-icon="shuffle" aria-label="Embaralhar fila" title="Embaralhar fila"></button>
+<button id="shuffle" data-icon="shuffle" title="Embaralhar fila" aria-label="Embaralhar fila"></button>
+<button id="restart" title="Reiniciar" aria-label="Reiniciar" data-icon="restart"></button>
 <button id="prev" data-icon="prev" aria-label="Anterior"></button>
 <button id="play" class="accent" data-icon="play" aria-label="Reproduzir ou pausar"></button>
 <button id="next" data-icon="next" aria-label="Próxima"></button>
-<button id="repeat" data-icon="repeat" aria-label="Repetir faixa" aria-pressed="false" title="Repetir faixa"></button>
+<button id="repeat" data-icon="repeat" aria-label="Repetição desligada" title="Repetição desligada"></button>
+<div class="volume"><button id="mute" data-icon="sound" aria-label="Silenciar"></button><input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume"></div>
 </div>
-<p id="notice" role="status"></p>
+<div id="notice" role="status"></div>
 </section>
 <aside><nav><button id="queue">Fila <b>0</b></button><button id="favorites">Favoritos</button><button id="history">Recentes</button></nav>
 <div id="list"></div></aside>
 </main>
+<section class="library">
+<div class="top"><h2 id="heading">Minha biblioteca</h2><div class="actions"><button id="import" title="Importar JSON" data-icon="import"></button><button id="export" title="Exportar JSON" data-icon="export"></button><input type="file" id="file" accept=".json" hidden></div></div>
+<div id="covers"></div></section>
 <dialog><button id="close" aria-label="Fechar">×</button><h2>Como usar o Pulso</h2>
-<p>Cole um link de vídeo do YouTube na barra de busca. Para pesquisar por nome dentro do Pulso, configure a chave da API conforme o README.</p>
-<p>Use o botão + para adicionar à fila e o coração para favoritar. A fila, os favoritos e o histórico ficam salvos neste navegador.</p>
-<p>A reprodução depende da internet e da permissão de incorporação do vídeo.</p></dialog>
-<script src="/static/app.js"></script>
-</html>
+<p>Cole um link do YouTube e pressione Enter. Com uma faixa tocando, o próximo link entra na fila. Clique numa capa para adicionar ou use o botão de reprodução para tocar agora.</p>
+<p>Para buscar por nome no app, configure a chave da API seguindo o README. Sem chave, use o atalho de pesquisa no YouTube.</p>
+<p>O coração guarda favoritos. As setas de importação e exportação transferem a biblioteca em JSON. Sem conexão, as listas continuam acessíveis após a primeira visita.</p></dialog>
+<script src="/static/app.js"></script></html>
+

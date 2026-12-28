@@ -6,12 +6,18 @@ Monte sua fila de músicas com vídeos do YouTube. Busque pelo nome ou cole um l
 
 ## Usar
 
-- Cole o link de um vídeo e pressione **Enter**. Se o navegador bloquear o início automático, toque no player do YouTube.
-- Com uma música selecionada, cole outro link e toque em **+** para colocar o vídeo na fila. Use **↑** para adiantar uma faixa e **×** para removê-la.
-- Toque no coração para favoritar. A aba **Recentes** guarda os últimos 30 vídeos reproduzidos.
-- Embaralhe a fila ou ative a repetição para ouvir a mesma faixa novamente.
+- Cole o link de um vídeo do YouTube na busca e pressione **Enter**. Se o navegador bloquear o início automático, toque no player.
+- Com uma música tocando, cole outro link para adicionar à fila. O número na capa indica a posição. Toque no botão de reprodução da capa para ouvir imediatamente.
+- Na **Fila**, toque no título para reproduzir, em **↑** para subir uma posição ou em **×** para remover. O botão de repetição alterna entre desligado, fila inteira e faixa atual.
+- Arraste a barra de progresso ou use as setas do teclado com a barra selecionada. Ajuste o volume no controle de som.
+- Use o coração para marcar favoritos. A aba **Recentes** guarda os últimos 30 vídeos reproduzidos.
+- Em **Minha biblioteca**, exporte as listas para JSON antes de mudar de navegador. Importar um arquivo substitui as listas atuais após confirmação.
 
-A fila, os favoritos e o histórico ficam neste navegador. Limpar os dados do site apaga essas listas. A reprodução requer internet e depende da permissão de incorporação de cada vídeo.
+Após a primeira visita, o Pulso pode abrir offline com as listas locais. A reprodução e a pesquisa no YouTube exigem internet. O app não baixa áudio nem vídeo.
+
+## Se o vídeo estiver indisponível
+
+Para os erros **101 e 150**, use **Abrir no YouTube** ou escolha outra versão do vídeo. O canal restringiu a reprodução incorporada. No erro **153**, abra o endereço local pelo servidor e confira se o navegador permite enviar a referência do site. Consulte os [códigos do player](https://developers.google.com/youtube/iframe_api_reference#onError).
 
 ## Busca
 
