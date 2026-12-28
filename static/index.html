@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulso • Player de música</title>
+<link rel="stylesheet" href="/static/style.css">
+<header><a class="brand" href="/"><i></i>Pulso</a><form id="search"><span data-icon="search"></span><input aria-label="Buscar ou colar link" placeholder="Buscar no YouTube ou colar um link" maxlength="300" required><button>Buscar</button></form>
+<button id="help" aria-label="Como usar" title="Como usar">?</button></header>
+<main>
+<section>
+<div id="stage">
+<div id="art"><canvas></canvas><div class="intro"><div class="eyebrow"><i></i> PLAYER DO YOUTUBE</div>
+<h1>Sinta o<br>seu ritmo<span>.</span></h1>
+<button id="begin" class="accent"><span data-icon="search"></span>Buscar música</button></div></div>
+<div id="player"></div>
+</div>
+<div class="caption"><div><small>TOCANDO AGORA</small><h2 id="title">Nenhuma música selecionada</h2><p id="artist">Escolha um vídeo para começar</p></div>
+<button id="like" disabled aria-label="Favoritar" data-icon="heart"></button></div>
+<div class="transport">
+<button id="shuffle" data-icon="shuffle" aria-label="Embaralhar fila" title="Embaralhar fila"></button>
+<button id="prev" data-icon="prev" aria-label="Anterior"></button>
+<button id="play" class="accent" data-icon="play" aria-label="Reproduzir ou pausar"></button>
+<button id="next" data-icon="next" aria-label="Próxima"></button>
+<button id="repeat" data-icon="repeat" aria-label="Repetir faixa" aria-pressed="false" title="Repetir faixa"></button>
+</div>
+<p id="notice" role="status"></p>
+</section>
+<aside><nav><button id="queue">Fila <b>0</b></button><button id="favorites">Favoritos</button><button id="history">Recentes</button></nav>
+<div id="list"></div></aside>
+</main>
+<dialog><button id="close" aria-label="Fechar">×</button><h2>Como usar o Pulso</h2>
+<p>Cole um link de vídeo do YouTube na barra de busca. Para pesquisar por nome dentro do Pulso, configure a chave da API conforme o README.</p>
+<p>Use o botão + para adicionar à fila e o coração para favoritar. A fila, os favoritos e o histórico ficam salvos neste navegador.</p>
+<p>A reprodução depende da internet e da permissão de incorporação do vídeo.</p></dialog>
+<script src="/static/app.js"></script>
+</html>
